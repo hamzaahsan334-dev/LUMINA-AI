@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  lumina-api:
+    build: .
+    container_name: lumina-api
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+    volumes:
+      - lumina-data:/app/data
+      - lumina-logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - lumina-network
+
+  lumina-frontend:
+    image: nginx:alpine
+    container_name: lumina-frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html
+    restart: unless-stopped
+    depends_on:
+      - lumina-api
+    networks:
+      - lumina-network
+
+volumes:
+  lumina-data:
+    driver: local
+  lumina-logs:
+    driver: local
+
+networks:
+  lumina-network:
+    driver: bridge
